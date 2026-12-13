@@ -15,19 +15,23 @@ export function LoginForm({ inactive }: { inactive: boolean }) {
   const t = useT()
   const router = useRouter()
   const [error, setError] = useState(inactive)
+  const [errorCode, setErrorCode] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     setError(false)
+    setErrorCode(null)
     setBusy(true)
     const f = new FormData(e.currentTarget)
     const { error: err } = await authClient.signIn.email({
-      email: String(f.get('email') ?? ''),
+      email: String(f.get('email') ?? '').trim(),
       password: String(f.get('password') ?? ''),
     })
     if (err) {
       setError(true)
+      // Only a wrong email/password is shown as such; any other failure keeps its code visible so it is not mistaken for bad credentials.
+      if (err.code !== 'INVALID_EMAIL_OR_PASSWORD') setErrorCode(err.code ?? String(err.status ?? 'UNKNOWN'))
       setBusy(false)
       return
     }
@@ -67,6 +71,7 @@ export function LoginForm({ inactive }: { inactive: boolean }) {
             {error && (
               <p role="alert" className="text-sm text-destructive">
                 {t('login.error')}
+                {errorCode && <span className="mt-1 block text-xs text-muted-foreground">Kod: {errorCode}</span>}
               </p>
             )}
             <button
