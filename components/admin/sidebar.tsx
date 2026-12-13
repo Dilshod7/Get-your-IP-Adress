@@ -11,6 +11,7 @@ import {
   Camera,
   ClipboardList,
   LayoutDashboard,
+  KeyRound,
   LifeBuoy,
   LogOut,
   Map as MapIcon,
@@ -94,6 +95,14 @@ export function AdminSidebar({ items, userName, roleLabel }: { items: NavItem[];
     <div className="border-t border-sidebar-border p-4">
       <p className="truncate text-sm font-medium text-sidebar-accent-foreground">{userName}</p>
       <p className="truncate text-xs text-sidebar-foreground/60">{roleLabel}</p>
+      <Link
+        href="/admin/account"
+        onClick={() => setOpen(false)}
+        className="mt-3 flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-sidebar-border text-sm text-sidebar-foreground/80 hover:bg-sidebar-accent"
+      >
+        <KeyRound className="size-4" aria-hidden="true" />
+        Parolni almashtirish
+      </Link>
       <button
         type="button"
         onClick={signOut}

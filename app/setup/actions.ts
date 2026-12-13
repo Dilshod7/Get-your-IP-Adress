@@ -11,7 +11,7 @@ import { createAccount, logActivity } from '@/lib/accounts'
 export type SetupState = { error?: string; ok?: boolean }
 
 const schema = z.object({
-  key: z.string().min(1),
+  key: z.string().trim().min(1),
   name: z.string().trim().min(2).max(100),
   email: z.string().trim().toLowerCase().email(),
   password: z.string().min(10).max(128),
