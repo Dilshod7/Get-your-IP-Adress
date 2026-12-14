@@ -8,6 +8,7 @@ import { loads, supportTickets, transactions, trucks } from '@/lib/db/schema'
 import { getCurrentUser } from '@/lib/session'
 import { createLoad, loadInputSchema } from '@/lib/loads'
 import { logActivity } from '@/lib/accounts'
+import { advanceDriverLoad, respondToAssignment } from '@/lib/load-flow'
 import { CURRENCIES } from '@/lib/currencies'
 import { str, type ActionState } from '@/lib/action-utils'
 
@@ -90,6 +91,31 @@ export async function requestLoad(fd: FormData) {
   })
   await logActivity(me.id, 'request', 'load', load.id)
   revalidatePath('/portal')
+}
+
+export async function respondToLoad(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  let me
+  try {
+    me = await requireRoleAction('driver')
+  } catch {
+    return { error: 'unauthorized' }
+  }
+  const action = str(fd, 'action') === 'decline' ? 'decline' : 'accept'
+  const result = await respondToAssignment(Number(str(fd, 'loadId')), me.id, action)
+  revalidatePath('/portal')
+  return result.ok ? { ok: result.status } : { error: result.error }
+}
+
+export async function advanceLoad(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  let me
+  try {
+    me = await requireRoleAction('driver')
+  } catch {
+    return { error: 'unauthorized' }
+  }
+  const result = await advanceDriverLoad(Number(str(fd, 'loadId')), me.id)
+  revalidatePath('/portal')
+  return result.ok ? { ok: result.status } : { error: result.error }
 }
 
 export async function publishCompanyLoad(_prev: ActionState, fd: FormData): Promise<ActionState> {

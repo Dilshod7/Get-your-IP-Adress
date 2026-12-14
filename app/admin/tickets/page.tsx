@@ -7,7 +7,7 @@ import { updateTicket } from '@/app/admin/actions/support'
 import { SubmitButton } from '@/components/admin/form-bits'
 import { Chip, Empty, formatDate, PageHeader, Panel, selectClass, Tabs } from '@/components/admin/ui'
 
-const KIND: Record<string, string> = { help: 'Yordam', breakdown: 'Texnik nosozlik', accident: 'Avariya', load_request: 'Yuk so‘rovi', documents: 'Hujjatlar' }
+const KIND: Record<string, string> = { help: 'Yordam', breakdown: 'Texnik nosozlik', accident: 'Avariya', load_request: 'Yuk so‘rovi', load_declined: 'Yuk rad etildi', documents: 'Hujjatlar' }
 const STATUS: Record<string, string> = { open: 'Ochiq', in_progress: 'Ko‘rilmoqda', resolved: 'Hal qilindi' }
 
 export default async function TicketsPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {

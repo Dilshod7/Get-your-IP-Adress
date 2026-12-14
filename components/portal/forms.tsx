@@ -1,7 +1,7 @@
 'use client'
 
 import { useActionState, useEffect, useRef, useState } from 'react'
-import { Check, Crosshair, Loader2, LifeBuoy, Send } from 'lucide-react'
+import { Check, Loader2, LifeBuoy, Send } from 'lucide-react'
 import { addDriverTransaction, publishCompanyLoad, sendHelpRequest } from '@/app/portal/actions'
 import { useT } from '@/components/i18n-provider'
 import { Input } from '@/components/ui/input'
@@ -159,66 +159,5 @@ export function PublishLoadForm() {
         )}
       </div>
     </form>
-  )
-}
-
-export function ShareLocation({ hasTruck }: { hasTruck: boolean }) {
-  const t = useT()
-  const [active, setActive] = useState(false)
-  const [status, setStatus] = useState<'idle' | 'ok' | 'denied' | 'error'>('idle')
-  const lastSent = useRef(0)
-
-  useEffect(() => {
-    if (!active) return
-    if (!('geolocation' in navigator)) {
-      setStatus('error')
-      return
-    }
-    const id = navigator.geolocation.watchPosition(
-      async (pos) => {
-        const now = Date.now()
-        if (now - lastSent.current < 15000) return
-        lastSent.current = now
-        const res = await fetch('/api/driver/location', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            lat: pos.coords.latitude,
-            lng: pos.coords.longitude,
-            speed: pos.coords.speed !== null ? pos.coords.speed * 3.6 : undefined,
-            heading: pos.coords.heading ?? undefined,
-          }),
-        }).catch(() => null)
-        setStatus(res?.ok ? 'ok' : 'error')
-      },
-      (err) => setStatus(err.code === err.PERMISSION_DENIED ? 'denied' : 'error'),
-      { enableHighAccuracy: true, maximumAge: 10000 },
-    )
-    return () => navigator.geolocation.clearWatch(id)
-  }, [active])
-
-  return (
-    <div className="space-y-2">
-      <button
-        type="button"
-        disabled={!hasTruck}
-        onClick={() => {
-          setStatus('idle')
-          setActive((v) => !v)
-        }}
-        className={cn(
-          'inline-flex h-10 items-center gap-2 rounded-lg px-5 text-sm font-semibold disabled:opacity-50',
-          active ? 'bg-success text-white' : 'bg-primary text-primary-foreground',
-        )}
-      >
-        <Crosshair className="size-4" aria-hidden="true" />
-        {active ? t('portal.sharing') : t('portal.shareLocation')}
-      </button>
-      <p role="status" className="min-h-5 text-xs text-muted-foreground">
-        {status === 'ok' && t('portal.locationShared')}
-        {status === 'denied' && 'Location permission denied'}
-        {status === 'error' && 'Location unavailable'}
-      </p>
-    </div>
   )
 }

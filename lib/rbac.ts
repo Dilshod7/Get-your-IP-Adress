@@ -107,10 +107,11 @@ export const TRUCK_STATUS_LABELS: Record<string, string> = {
   offline: 'Aloqa yo‘q',
 }
 
-export const LOAD_STATUSES = ['open', 'assigned', 'in_transit', 'delivered', 'cancelled'] as const
+export const LOAD_STATUSES = ['open', 'assigned', 'accepted', 'in_transit', 'delivered', 'cancelled'] as const
 export const LOAD_STATUS_LABELS: Record<string, string> = {
   open: 'Ochiq',
   assigned: 'Biriktirilgan',
+  accepted: 'Haydovchi qabul qildi',
   in_transit: 'Yo‘lda',
   delivered: 'Yetkazildi',
   cancelled: 'Bekor qilindi',

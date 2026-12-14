@@ -3,6 +3,9 @@ import { setPersonStatus, updatePerson, updateStaffRole } from '@/app/admin/acti
 import { Chip, Empty, formatDate, formatMoney, selectClass } from '@/components/admin/ui'
 import { Collapsible, FormField, SubmitButton } from '@/components/admin/form-bits'
 import { ResetPasswordForm } from '@/components/admin/person-forms'
+import { DocsReview } from '@/components/admin/docs-review'
+import { DOC_KINDS, type DocKind } from '@/lib/documents'
+import type { DocSummary } from '@/lib/driver-docs'
 import { ROLE_LABELS, STAFF_ROLES, canAssignRole, type Role } from '@/lib/rbac'
 import type { PersonRow } from '@/lib/people'
 import type { StaffPerformance } from '@/lib/stats'
@@ -15,6 +18,7 @@ type Props = {
   trucks?: Map<string, string>
   perf?: Map<string, StaffPerformance>
   archivedView?: boolean
+  docs?: Map<string, Partial<Record<DocKind, DocSummary>>>
 }
 
 function StatusAction({ userId, status, label, icon: Icon, variant }: { userId: string; status: string; label: string; icon: typeof Archive; variant: 'outline' | 'danger' }) {
@@ -30,7 +34,7 @@ function StatusAction({ userId, status, label, icon: Icon, variant }: { userId: 
   )
 }
 
-export function PeopleList({ rows, kind, actorId, actorRole, trucks, perf, archivedView }: Props) {
+export function PeopleList({ rows, kind, actorId, actorRole, trucks, perf, archivedView, docs }: Props) {
   if (rows.length === 0) return <Empty>{archivedView ? 'Arxivda hech kim yo‘q.' : 'Hozircha hech kim yo‘q.'}</Empty>
 
   return (
@@ -51,6 +55,11 @@ export function PeopleList({ rows, kind, actorId, actorRole, trucks, perf, archi
                   <span className="flex items-center gap-2">
                     {kind === 'staff' && <Chip tone="info">{ROLE_LABELS[u.role as Role] ?? u.role}</Chip>}
                     {kind === 'driver' && trucks?.get(u.id) && <Chip>{trucks.get(u.id)}</Chip>}
+                    {kind === 'driver' && (
+                      <Chip tone={DOC_KINDS.every((k) => docs?.get(u.id)?.[k]) ? 'good' : 'warn'}>
+                        Hujjat {DOC_KINDS.filter((k) => docs?.get(u.id)?.[k]).length}/{DOC_KINDS.length}
+                      </Chip>
+                    )}
                     {kind === 'driver' && p?.telegramChatId && <Chip tone="good">Telegram</Chip>}
                     {kind === 'company' && p?.companyName && <Chip>{p.companyName}</Chip>}
                     <Chip tone={u.status === 'active' ? 'good' : u.status === 'disabled' ? 'warn' : 'muted'}>
@@ -88,6 +97,8 @@ export function PeopleList({ rows, kind, actorId, actorRole, trucks, perf, archi
                       </div>
                     )}
                   </dl>
+
+                  {kind === 'driver' && <DocsReview docs={docs?.get(u.id) ?? {}} />}
 
                   {stats && (
                     <dl className="grid grid-cols-4 gap-2 rounded-lg bg-muted p-3 text-center">

@@ -33,7 +33,7 @@ type OsmShop = { id: number; name: string; lat: number; lng: number; phone?: str
 
 const STATUS_COLOR: Record<string, string> = {
   moving: '#2fa66a',
-  loading: '#e8742e',
+  loading: '#F0B429',
   idle: '#7f93ad',
   maintenance: '#e2b13c',
   offline: '#d8453b',
@@ -56,7 +56,7 @@ const partnerIcon = L.divIcon({
   className: '',
   iconSize: [28, 28],
   iconAnchor: [14, 14],
-  html: '<div style="width:28px;height:28px;border-radius:8px;background:#14233a;border:2px solid #e8742e;display:flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#e8742e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.1-3.1a6 6 0 0 1-7.9 7.9l-6.6 6.6a2.1 2.1 0 0 1-3-3l6.6-6.6a6 6 0 0 1 7.9-7.9z"/></svg></div>',
+  html: '<div style="width:28px;height:28px;border-radius:8px;background:#065240;border:2px solid #F0B429;display:flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F0B429" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.1-3.1a6 6 0 0 1-7.9 7.9l-6.6 6.6a2.1 2.1 0 0 1-3-3l6.6-6.6a6 6 0 0 1 7.9-7.9z"/></svg></div>',
 })
 
 function FlyTo({ target }: { target: { lat: number; lng: number; key: number } | null }) {
@@ -250,7 +250,7 @@ export default function LiveMap() {
 
           {showShops &&
             osmShops.map((s) => (
-              <CircleMarker key={`o-${s.id}`} center={[s.lat, s.lng]} radius={6} pathOptions={{ color: '#fff', weight: 2, fillColor: '#e8742e', fillOpacity: 0.95 }}>
+              <CircleMarker key={`o-${s.id}`} center={[s.lat, s.lng]} radius={6} pathOptions={{ color: '#fff', weight: 2, fillColor: '#F0B429', fillOpacity: 0.95 }}>
                 <Popup>
                   <div className="space-y-1 text-sm">
                     <p className="font-bold">{s.name}</p>

@@ -7,7 +7,8 @@ import { loads, trucks } from '@/lib/db/schema'
 import { assertStaff } from '@/lib/session'
 import { createLoad, loadInputSchema } from '@/lib/loads'
 import { logActivity } from '@/lib/accounts'
-import { notifyDriver } from '@/lib/notify'
+import { notifyDriver, assignmentButtons } from '@/lib/notify'
+import { applyLoadStatus } from '@/lib/load-flow'
 import { LOAD_STATUSES } from '@/lib/rbac'
 import { str, type ActionState } from '@/lib/action-utils'
 
@@ -41,7 +42,11 @@ export async function assignLoad(formData: FormData) {
     .set({ originName: load.origin, destName: load.destination, destLat: load.destLat, destLng: load.destLng })
     .where(eq(trucks.id, truck.id))
   if (truck.driverUserId) {
-    await notifyDriver(truck.driverUserId, `Sizga yangi yuk biriktirildi #${load.id}: ${load.origin} → ${load.destination}. ${load.title}`)
+    await notifyDriver(
+      truck.driverUserId,
+      `Sizga yangi yuk biriktirildi #${load.id}: ${load.origin} → ${load.destination}. ${load.title}\nQabul qilasizmi?`,
+      { reply_markup: assignmentButtons(load.id) },
+    )
   }
   await logActivity(actor.id, 'assign', 'load', loadId, { truck: truck.plate })
   revalidatePath('/admin', 'layout')
@@ -54,20 +59,7 @@ export async function setLoadStatus(formData: FormData) {
   if (!(LOAD_STATUSES as readonly string[]).includes(status)) return
   const [load] = await db.select().from(loads).where(eq(loads.id, loadId)).limit(1)
   if (!load) return
-  await db
-    .update(loads)
-    .set({ status, deliveredAt: status === 'delivered' ? new Date() : null })
-    .where(eq(loads.id, loadId))
-  if (load.truckId && (status === 'in_transit' || status === 'delivered' || status === 'cancelled')) {
-    await db
-      .update(trucks)
-      .set(
-        status === 'in_transit'
-          ? { status: 'moving', originName: load.origin, destName: load.destination, destLat: load.destLat, destLng: load.destLng }
-          : { status: 'idle', destName: null, destLat: null, destLng: null },
-      )
-      .where(eq(trucks.id, load.truckId))
-  }
+  await applyLoadStatus(load, status)
   if (load.driverUserId) await notifyDriver(load.driverUserId, `Yuk #${load.id} holati yangilandi: ${status}`)
   await logActivity(actor.id, 'status', 'load', loadId, { status })
   revalidatePath('/admin', 'layout')
