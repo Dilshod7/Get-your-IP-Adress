@@ -11,6 +11,7 @@ import { driverEarnings, nearbyLoads, type NearbyLoad } from '@/lib/driver-data'
 import { updateTruckPosition } from '@/lib/fleet'
 import { generateLinkCode, logActivity } from '@/lib/accounts'
 import { CURRENCIES } from '@/lib/currencies'
+import { CONTACT_PHONE } from '@/lib/contact'
 import { RANGE_LABELS, type Range } from '@/lib/finance'
 
 export const dynamic = 'force-dynamic'
@@ -83,7 +84,7 @@ function formatLoads(items: NearbyLoad[], place: string) {
     const bits = [
       `<b>#${l.id}</b> ${escapeHtml(l.origin)} → ${escapeHtml(l.destination)}`,
       [l.cargoType, l.weightT ? `${l.weightT} t` : null, l.pickupDate].filter(Boolean).map((x) => escapeHtml(String(x))).join(' · '),
-      [l.price ? `${l.price} ${l.currency}` : null, l.distanceKm !== null ? `${Math.round(l.distanceKm)} km uzoqlikda` : null, l.contactPhone ? escapeHtml(l.contactPhone) : null]
+      [l.price ? `${l.price} ${l.currency}` : null, l.distanceKm !== null ? `${Math.round(l.distanceKm)} km uzoqlikda` : null, CONTACT_PHONE]
         .filter(Boolean)
         .join(' · '),
     ]

@@ -6,7 +6,7 @@ import { Menu, X } from 'lucide-react'
 import { Logo } from '@/components/logo'
 import { LanguageSwitcher } from '@/components/site/language-switcher'
 import { useT } from '@/components/i18n-provider'
-import { CONTACT_PHONE_DISPLAY, CONTACT_TEL_URL } from '@/lib/contact'
+import { CONTACT_PHONE_DISPLAY, CONTACT_PHONE_HREF } from '@/lib/contact'
 import { cn } from '@/lib/utils'
 
 export function SiteHeader() {
@@ -46,7 +46,7 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="hidden items-center gap-2 lg:flex">
-          <a href={CONTACT_TEL_URL} className="mr-2 text-sm opacity-80 transition-opacity hover:opacity-100">
+          <a href={CONTACT_PHONE_HREF} className="mr-2 text-sm opacity-80 transition-opacity hover:opacity-100">
             {CONTACT_PHONE_DISPLAY}
           </a>
           <LanguageSwitcher />
@@ -83,7 +83,7 @@ export function SiteHeader() {
               {l.label}
             </a>
           ))}
-          <a href={CONTACT_TEL_URL} className="rounded-md px-2 py-2.5 text-sm hover:bg-white/10">
+          <a href={CONTACT_PHONE_HREF} className="rounded-md px-2 py-2.5 text-sm hover:bg-white/10">
             {CONTACT_PHONE_DISPLAY}
           </a>
           <div className="mt-2 flex gap-2">

@@ -7,6 +7,7 @@ import { Marker, Polyline, useMap } from 'react-leaflet'
 import { ArrowRight, Check, LocateFixed, Phone } from 'lucide-react'
 import { MapShell, pinIcon } from '@/components/map/map-shell'
 import { useT } from '@/components/i18n-provider'
+import { CONTACT_PHONE_DISPLAY, CONTACT_PHONE_HREF } from '@/lib/contact'
 import type { DictKey } from '@/lib/i18n/en'
 import { cn } from '@/lib/utils'
 
@@ -129,12 +130,10 @@ export function CompanyTracker({ loads }: { loads: TrackedLoad[] }) {
                     <dt className="text-xs text-muted-foreground">{t('portal.track.driver')}</dt>
                     <dd className="font-medium">
                       {data.driver.name}
-                      {data.driver.phone && (
-                        <a href={`tel:${data.driver.phone}`} className="ml-2 inline-flex items-center gap-1 text-primary hover:underline">
-                          <Phone className="size-3.5" aria-hidden="true" />
-                          {data.driver.phone}
-                        </a>
-                      )}
+                      <a href={CONTACT_PHONE_HREF} className="ml-2 inline-flex items-center gap-1 text-primary hover:underline">
+                        <Phone className="size-3.5" aria-hidden="true" />
+                        {CONTACT_PHONE_DISPLAY}
+                      </a>
                     </dd>
                   </div>
                 )}

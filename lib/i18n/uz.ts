@@ -107,6 +107,7 @@ export const uz: Dictionary = {
   'footer.tagline': 'Yuk, avtopark va haydovchilar — butun dunyo bo‘ylab bog‘langan.',
   'footer.rights': 'Barcha huquqlar himoyalangan.',
   'footer.panel': 'Xodimlar paneli',
+  'footer.contact': 'Biz bilan bog‘laning',
 
   'login.title': 'WayGo’ga kirish',
   'login.subtitle': 'WayGo administratori bergan login va paroldan foydalaning.',

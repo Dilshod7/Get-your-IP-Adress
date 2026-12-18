@@ -5,6 +5,7 @@ import { ArrowRight, Check, Flag, Loader2, Truck, X } from 'lucide-react'
 import { advanceLoad, respondToLoad } from '@/app/portal/actions'
 import { useT } from '@/components/i18n-provider'
 import type { ActionState } from '@/lib/action-utils'
+import { CONTACT_PHONE_DISPLAY } from '@/lib/contact'
 import type { DictKey } from '@/lib/i18n/en'
 import { cn } from '@/lib/utils'
 
@@ -52,7 +53,7 @@ function LoadCard({ load, canAccept }: { load: AssignedLoad; canAccept: boolean 
             #{load.id} · {load.origin} <ArrowRight className="size-4 shrink-0 text-primary rtl:rotate-180" aria-hidden="true" /> {load.destination}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
-            {[load.title, load.cargoType, load.weightT ? `${load.weightT} t` : null, load.pickupDate, load.price ? `${load.price} ${load.currency}` : null, load.contactPhone]
+            {[load.title, load.cargoType, load.weightT ? `${load.weightT} t` : null, load.pickupDate, load.price ? `${load.price} ${load.currency}` : null, CONTACT_PHONE_DISPLAY]
               .filter(Boolean)
               .join(' · ')}
           </p>

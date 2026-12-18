@@ -139,7 +139,6 @@ export function PublishLoadForm() {
             ))}
           </select>
         </div>
-        <Field name="contactPhone" label={t('apply.phone')} type="tel" />
         <Field name="notes" label={t('portal.notes')} />
       </div>
       <div className="flex items-center gap-3">

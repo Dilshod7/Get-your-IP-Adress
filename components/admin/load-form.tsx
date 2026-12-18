@@ -32,7 +32,6 @@ export function LoadForm({
             ))}
           </select>
         </FormField>
-        <FormField name="contactPhone" label="Aloqa telefoni" type="tel" />
         <FormField name="notes" label="Izoh" className="sm:col-span-2 lg:col-span-4" />
       </div>
       <Notice state={state} />

@@ -105,6 +105,7 @@ export const en = {
   'footer.tagline': 'Freight, fleet and drivers — connected worldwide.',
   'footer.rights': 'All rights reserved.',
   'footer.panel': 'Staff panel',
+  'footer.contact': 'Contact us',
 
   'login.title': 'Sign in to WayGo',
   'login.subtitle': 'Use the login and password issued by your WayGo administrator.',
