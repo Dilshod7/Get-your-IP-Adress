@@ -1,5 +1,6 @@
 import 'server-only'
 import { createHmac } from 'node:crypto'
+import { CONTACT_PHONE, TELEGRAM_CHANNEL_URL } from '@/lib/contact'
 
 const API = 'https://api.telegram.org'
 
@@ -75,7 +76,8 @@ export function formatLoad(l: LoadForPost) {
   if (l.weightT) lines.push(`<b>Og‘irlik:</b> ${l.weightT} t`)
   if (l.pickupDate) lines.push(`<b>Yuklash:</b> ${l.pickupDate}`)
   if (l.price) lines.push(`<b>Narx:</b> ${l.price} ${l.currency}`)
-  if (l.contactPhone) lines.push(`<b>Aloqa:</b> ${escapeHtml(l.contactPhone)}`)
+  lines.push(`<b>Aloqa:</b> ${CONTACT_PHONE}`)
+  lines.push(`<b>Kanal:</b> ${TELEGRAM_CHANNEL_URL}`)
   lines.push('', '#WayGo #yuk #cargo')
   return lines.join('\n')
 }

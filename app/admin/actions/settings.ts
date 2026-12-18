@@ -6,7 +6,11 @@ import { logActivity } from '@/lib/accounts'
 import { tg, sendMessage, webhookSecret } from '@/lib/telegram'
 import type { ActionState } from '@/lib/action-utils'
 
+import { SITE_ORIGIN } from '@/lib/site'
+
 async function publicOrigin() {
+  // Production always registers the canonical public domain: one-off deployment URLs sit behind Vercel login and answer Telegram with 401.
+  if (process.env.VERCEL_ENV === 'production') return SITE_ORIGIN
   const h = await headers()
   const host = h.get('x-forwarded-host') ?? h.get('host')
   const proto = h.get('x-forwarded-proto') ?? 'https'
@@ -26,7 +30,7 @@ export async function connectTelegramWebhook(): Promise<ActionState> {
   const ok = await tg('setWebhook', {
     url: `${origin}/api/telegram/webhook`,
     secret_token: secret,
-    allowed_updates: ['message', 'edited_message'],
+    allowed_updates: ['message', 'edited_message', 'callback_query'],
     drop_pending_updates: true,
   })
   if (!ok) return { error: 'Telegram webhookni qabul qilmadi. Bot tokenini tekshiring.' }

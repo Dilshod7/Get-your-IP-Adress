@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
-import { and, desc, eq, isNull } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNull } from 'drizzle-orm'
 import { ArrowRight } from 'lucide-react'
 import { db } from '@/lib/db'
 import { loads, profiles, transactions, trucks } from '@/lib/db/schema'
@@ -8,11 +8,15 @@ import { getCurrentUser } from '@/lib/session'
 import { isStaffRole } from '@/lib/rbac'
 import { getDictionary } from '@/lib/i18n/server'
 import { driverEarnings, latestOpenLoads, nearbyLoads } from '@/lib/driver-data'
+import { docsComplete, docsForDriver } from '@/lib/driver-docs'
+import { DOC_KINDS } from '@/lib/documents'
 import { tg } from '@/lib/telegram'
 import { requestLoad } from '@/app/portal/actions'
 import { PortalShell } from '@/components/portal/shell'
-import { HelpForm, PublishLoadForm, ShareLocation, TransactionForm } from '@/components/portal/forms'
-import type { DictKey } from '@/lib/i18n/en'
+import { HelpForm, PublishLoadForm, TransactionForm } from '@/components/portal/forms'
+import { AssignedLoads } from '@/components/portal/assigned-loads'
+import { DocumentsCard, type DocView } from '@/components/portal/documents-card'
+import { CompanyTracker, DriverMap } from '@/components/portal/map-loaders'
 
 export const metadata: Metadata = { title: 'Portal', robots: { index: false, follow: false } }
 export const dynamic = 'force-dynamic'
@@ -30,6 +34,8 @@ function money(n: number, c: string) {
   return `${n.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${c}`
 }
 
+const ACTIVE = ['in_transit', 'accepted', 'assigned']
+
 export default async function PortalPage() {
   const me = await getCurrentUser()
   if (!me) redirect('/login')
@@ -45,27 +51,14 @@ export default async function PortalPage() {
       .limit(50)
     return (
       <PortalShell title={t['portal.company.title']} userName={me.name}>
-        <div className="grid gap-6 lg:grid-cols-5">
-          <Card title={t['portal.postLoad']} className="lg:col-span-3">
-            <PublishLoadForm />
+        <div className="grid gap-6">
+          <Card title={t['portal.track.title']}>
+            <CompanyTracker
+              loads={mine.map((l) => ({ id: l.id, title: l.title, status: l.status, origin: l.origin, destination: l.destination, cargoType: l.cargoType }))}
+            />
           </Card>
-          <Card title={t['portal.myLoads']} className="lg:col-span-2">
-            {mine.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t['portal.noData']}</p>
-            ) : (
-              <ul className="divide-y divide-border">
-                {mine.map((l) => (
-                  <li key={l.id} className="py-3 text-sm">
-                    <p className="flex items-center gap-2 font-medium">
-                      {l.origin} <ArrowRight className="size-3.5 text-primary rtl:rotate-180" aria-hidden="true" /> {l.destination}
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {l.title} · {t[`status.${l.status}` as DictKey] ?? l.status}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            )}
+          <Card title={t['portal.postLoad']}>
+            <PublishLoadForm />
           </Card>
         </div>
       </PortalShell>
@@ -80,7 +73,7 @@ export default async function PortalPage() {
     )
   }
 
-  const [[truck], [profile], day, week, month, recent, botInfo] = await Promise.all([
+  const [[truck], [profile], day, week, month, recent, botInfo, docs, mine] = await Promise.all([
     db.select().from(trucks).where(and(eq(trucks.driverUserId, me.id), isNull(trucks.archivedAt))).limit(1),
     db.select().from(profiles).where(eq(profiles.userId, me.id)).limit(1),
     driverEarnings(me.id, 'day'),
@@ -88,6 +81,12 @@ export default async function PortalPage() {
     driverEarnings(me.id, 'month'),
     db.select().from(transactions).where(eq(transactions.driverUserId, me.id)).orderBy(desc(transactions.occurredAt)).limit(8),
     tg<{ username: string }>('getMe', {}),
+    docsForDriver(me.id),
+    db
+      .select()
+      .from(loads)
+      .where(and(eq(loads.driverUserId, me.id), inArray(loads.status, ACTIVE), isNull(loads.archivedAt)))
+      .orderBy(desc(loads.createdAt)),
   ])
 
   const nearby =
@@ -95,6 +94,14 @@ export default async function PortalPage() {
       ? await nearbyLoads({ lat: truck.lat, lng: truck.lng }, 6)
       : await latestOpenLoads(6)
 
+  const canAccept = docsComplete(docs)
+  const docViews: Partial<Record<(typeof DOC_KINDS)[number], DocView>> = {}
+  for (const k of DOC_KINDS) {
+    const d = docs[k]
+    if (d) docViews[k] = { id: d.id, status: d.status, filename: d.filename, expiresAt: d.expiresAt, reviewNote: d.reviewNote }
+  }
+
+  const current = ACTIVE.map((s) => mine.find((l) => l.status === s)).find(Boolean) ?? null
   const periods = [
     { label: t['portal.today'], rows: day },
     { label: t['portal.week'], rows: week },
@@ -104,14 +111,55 @@ export default async function PortalPage() {
   return (
     <PortalShell title={t['portal.driver.title']} userName={me.name}>
       <div className="grid gap-6 lg:grid-cols-3">
+        <Card title={t['portal.assigned.title']} className="lg:col-span-3">
+          <AssignedLoads
+            canAccept={canAccept}
+            loads={mine.map((l) => ({
+              id: l.id,
+              title: l.title,
+              status: l.status,
+              origin: l.origin,
+              destination: l.destination,
+              cargoType: l.cargoType,
+              weightT: l.weightT,
+              price: l.price,
+              currency: l.currency,
+              pickupDate: l.pickupDate,
+              contactPhone: l.contactPhone,
+            }))}
+          />
+        </Card>
+
+        <Card title={t['portal.map.title']} className="lg:col-span-3">
+          <DriverMap
+            hasTruck={Boolean(truck)}
+            initial={truck?.lat != null && truck?.lng != null ? { lat: truck.lat, lng: truck.lng } : null}
+            load={
+              current
+                ? {
+                    id: current.id,
+                    status: current.status,
+                    origin: current.origin,
+                    destination: current.destination,
+                    originLat: current.originLat,
+                    originLng: current.originLng,
+                    destLat: current.destLat,
+                    destLng: current.destLng,
+                  }
+                : null
+            }
+          />
+        </Card>
+
+        <Card title={t['portal.docs.title']} className="lg:col-span-3">
+          <DocumentsCard docs={docViews} />
+        </Card>
+
         <Card title={t['portal.myTruck']}>
           {truck ? (
-            <div className="space-y-4">
-              <div>
-                <p className="font-mono text-xl font-bold">{truck.plate}</p>
-                <p className="text-sm text-muted-foreground">{[truck.model, truck.trailerType].filter(Boolean).join(' · ')}</p>
-              </div>
-              <ShareLocation hasTruck />
+            <div>
+              <p className="font-mono text-xl font-bold">{truck.plate}</p>
+              <p className="text-sm text-muted-foreground">{[truck.model, truck.trailerType].filter(Boolean).join(' · ')}</p>
             </div>
           ) : (
             <p className="text-sm text-muted-foreground">{t['portal.noData']}</p>
@@ -181,13 +229,21 @@ export default async function PortalPage() {
           {profile?.telegramChatId ? (
             <p className="text-sm font-medium text-success">{t['portal.telegramLinked']}</p>
           ) : (
-            <div className="space-y-2 text-sm">
-              <p className="text-muted-foreground">{t['portal.telegramHelp']}</p>
-              {botInfo?.username && (
-                <a href={`https://t.me/${botInfo.username}`} target="_blank" rel="noreferrer" className="font-medium text-primary hover:underline">
-                  @{botInfo.username}
+            <div className="space-y-3 text-sm">
+              <p className="text-muted-foreground">{t['portal.telegramStartHelp']}</p>
+              {botInfo?.username && profile?.telegramLinkCode ? (
+                <a
+                  href={`https://t.me/${botInfo.username}?start=${profile.telegramLinkCode}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex h-10 items-center rounded-lg bg-primary px-5 font-semibold text-primary-foreground hover:opacity-90"
+                >
+                  {t['portal.telegramStart']} · @{botInfo.username}
                 </a>
+              ) : (
+                <p className="text-muted-foreground">{t['portal.noData']}</p>
               )}
+              <p className="text-xs text-muted-foreground">{t['portal.telegramManual']}</p>
               <p className="rounded-lg bg-muted px-3 py-2 font-mono text-sm">/link {profile?.telegramLinkCode ?? '—'}</p>
             </div>
           )}

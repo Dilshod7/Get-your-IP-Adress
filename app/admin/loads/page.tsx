@@ -12,6 +12,7 @@ import { Chip, Empty, formatDate, formatMoney, PageHeader, selectClass, Tabs } f
 const TONE: Record<string, 'good' | 'warn' | 'info' | 'bad' | 'muted'> = {
   open: 'warn',
   assigned: 'info',
+  accepted: 'info',
   in_transit: 'info',
   delivered: 'good',
   cancelled: 'bad',

@@ -10,6 +10,8 @@ import {
   doublePrecision,
   date,
   primaryKey,
+  customType,
+  unique,
 } from 'drizzle-orm/pg-core'
 
 export const user = pgTable('user', {
@@ -154,6 +156,34 @@ export const loads = pgTable('loads', {
   archivedAt: timestamp('archived_at'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
 })
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+  dataType() {
+    return 'bytea'
+  },
+})
+
+export const driverDocuments = pgTable(
+  'driver_documents',
+  {
+    id: serial('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    kind: text('kind').notNull(),
+    filename: text('filename').notNull(),
+    contentType: text('content_type').notNull(),
+    size: integer('size').notNull(),
+    data: bytea('data').notNull(),
+    expiresAt: date('expires_at'),
+    status: text('status').notNull().default('pending'),
+    reviewNote: text('review_note'),
+    reviewedBy: text('reviewed_by'),
+    reviewedAt: timestamp('reviewed_at'),
+    uploadedAt: timestamp('uploaded_at').notNull().defaultNow(),
+  },
+  (t) => [unique('driver_documents_user_id_kind_key').on(t.userId, t.kind)],
+)
 
 export const transactions = pgTable('transactions', {
   id: serial('id').primaryKey(),

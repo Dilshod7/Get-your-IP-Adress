@@ -1,12 +1,12 @@
 import { ArrowRight, Send } from 'lucide-react'
+import { TELEGRAM_CHANNEL_URL } from '@/lib/contact'
 import { getDictionary } from '@/lib/i18n/server'
 import { getPublicLoads } from '@/lib/public-data'
 
 export async function LoadBoard() {
   const { dict: t } = await getDictionary()
   const items = await getPublicLoads(6)
-  const channel = process.env.TELEGRAM_CHANNEL_ID
-  const channelUrl = channel?.startsWith('@') ? `https://t.me/${channel.slice(1)}` : null
+  const channelUrl = TELEGRAM_CHANNEL_URL
 
   return (
     <section id="loads" className="scroll-mt-16 bg-background py-20 sm:py-28">

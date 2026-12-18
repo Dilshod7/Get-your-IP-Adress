@@ -3,12 +3,15 @@ import { timingSafeEqual } from 'node:crypto'
 import { and, eq, isNull, ne } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { profiles, supportTickets, transactions, trucks, user } from '@/lib/db/schema'
-import { escapeHtml, sendMessage, webhookSecret } from '@/lib/telegram'
+import { escapeHtml, sendMessage, tg, webhookSecret } from '@/lib/telegram'
+import { progressButton } from '@/lib/notify'
+import { advanceDriverLoad, respondToAssignment } from '@/lib/load-flow'
 import { geocode } from '@/lib/geo'
 import { driverEarnings, nearbyLoads, type NearbyLoad } from '@/lib/driver-data'
 import { updateTruckPosition } from '@/lib/fleet'
 import { generateLinkCode, logActivity } from '@/lib/accounts'
 import { CURRENCIES } from '@/lib/currencies'
+import { CONTACT_PHONE } from '@/lib/contact'
 import { RANGE_LABELS, type Range } from '@/lib/finance'
 
 export const dynamic = 'force-dynamic'
@@ -20,7 +23,8 @@ type TgMessage = {
   text?: string
   location?: { latitude: number; longitude: number; heading?: number }
 }
-type Update = { update_id: number; message?: TgMessage; edited_message?: TgMessage }
+type CallbackQuery = { id: string; from: { id: number }; message?: { chat: { id: number } }; data?: string }
+type Update = { update_id: number; message?: TgMessage; edited_message?: TgMessage; callback_query?: CallbackQuery }
 
 const seen: number[] = []
 const linkAttempts = new Map<number, number[]>()
@@ -80,7 +84,7 @@ function formatLoads(items: NearbyLoad[], place: string) {
     const bits = [
       `<b>#${l.id}</b> ${escapeHtml(l.origin)} → ${escapeHtml(l.destination)}`,
       [l.cargoType, l.weightT ? `${l.weightT} t` : null, l.pickupDate].filter(Boolean).map((x) => escapeHtml(String(x))).join(' · '),
-      [l.price ? `${l.price} ${l.currency}` : null, l.distanceKm !== null ? `${Math.round(l.distanceKm)} km uzoqlikda` : null, l.contactPhone ? escapeHtml(l.contactPhone) : null]
+      [l.price ? `${l.price} ${l.currency}` : null, l.distanceKm !== null ? `${Math.round(l.distanceKm)} km uzoqlikda` : null, CONTACT_PHONE]
         .filter(Boolean)
         .join(' · '),
     ]
@@ -180,6 +184,8 @@ async function handleText(chatId: number, text: string) {
     const [rawCmd, ...rest] = text.split(/\s+/)
     const cmd = rawCmd.slice(1).split('@')[0].toLowerCase()
     const args = rest.join(' ')
+    // The portal's "Start the bot" button opens t.me/<bot>?start=CODE, which arrives here as "/start CODE".
+    if (cmd === 'start' && args.trim()) return handleLink(chatId, args)
     if (cmd === 'start' || cmd === 'help') return sendMessage(chatId, HELP, { reply_markup: KEYBOARD })
     if (cmd === 'link') return handleLink(chatId, args)
 
@@ -200,6 +206,36 @@ async function handleText(chatId: number, text: string) {
   return sendMessage(chatId, formatLoads(items, text.slice(0, 60)), { reply_markup: KEYBOARD })
 }
 
+const FLOW_ERRORS: Record<string, string> = {
+  not_found: 'Bu yuk sizga biriktirilmagan.',
+  not_available: 'Bu yuk holati allaqachon o‘zgargan.',
+  docs_missing: 'Yukni qabul qilish uchun avval kabinetda haydovchilik guvohnomasi, sug‘urta va rasmingizni yuklang.',
+}
+
+async function handleCallback(cb: CallbackQuery) {
+  const chatId = cb.message?.chat.id ?? cb.from.id
+  const answer = (text: string) => tg('answerCallbackQuery', { callback_query_id: cb.id, text, show_alert: text.length > 40 })
+  const m = /^ld:(accept|decline|go|done):(\d+)$/.exec(cb.data ?? '')
+  const driver = await findDriver(cb.from.id)
+  if (!m || !driver) return answer('Avval akkauntni ulang: /link KOD')
+  const loadId = Number(m[2])
+
+  const result = m[1] === 'accept' || m[1] === 'decline' ? await respondToAssignment(loadId, driver.id, m[1]) : await advanceDriverLoad(loadId, driver.id)
+  if (!result.ok) return answer(FLOW_ERRORS[result.error] ?? 'Amalni bajarib bo‘lmadi.')
+
+  await answer('Saqlandi')
+  const label = `#${loadId} ${escapeHtml(result.load.origin)} → ${escapeHtml(result.load.destination)}`
+  const text =
+    result.status === 'accepted'
+      ? `Yuk ${label} qabul qilindi. Yo‘lga chiqqach tugmani bosing.`
+      : result.status === 'in_transit'
+        ? `Yuk ${label} yo‘lda. Joylashuvingizni yuboring (Live Location) — yuk egasi kuzatadi.`
+        : result.status === 'delivered'
+          ? `Yuk ${label} yetkazildi. Rahmat!`
+          : `Yuk ${label} rad etildi. Dispetcher boshqa mashina biriktiradi.`
+  return sendMessage(chatId, text, { reply_markup: progressButton(loadId, result.status) ?? KEYBOARD })
+}
+
 export async function POST(req: Request) {
   if (!authorized(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const update = (await req.json().catch(() => null)) as Update | null
@@ -208,6 +244,15 @@ export async function POST(req: Request) {
   if (seen.includes(update.update_id)) return NextResponse.json({ ok: true })
   seen.push(update.update_id)
   if (seen.length > 200) seen.shift()
+
+  if (update.callback_query) {
+    try {
+      await handleCallback(update.callback_query)
+    } catch (err) {
+      console.error('[telegram] callback failed', err)
+    }
+    return NextResponse.json({ ok: true })
+  }
 
   const edited = Boolean(update.edited_message)
   const msg = update.message ?? update.edited_message
