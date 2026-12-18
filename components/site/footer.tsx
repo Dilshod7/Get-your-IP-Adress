@@ -4,7 +4,6 @@ import { Logo } from '@/components/logo'
 import {
   CONTACT_PHONE_DISPLAY,
   CONTACT_PHONE_HREF,
-  TELEGRAM_CHANNEL_HANDLE,
   TELEGRAM_CHANNEL_URL,
   WHATSAPP_URL,
 } from '@/lib/contact'
@@ -32,7 +31,7 @@ export async function SiteFooter() {
             className="inline-flex items-center gap-2 font-semibold hover:text-primary"
           >
             <Send className="size-4" aria-hidden="true" />
-            {TELEGRAM_CHANNEL_HANDLE}
+            Telegram
           </a>
           <a
             href={WHATSAPP_URL}
