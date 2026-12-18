@@ -1,11 +1,9 @@
 import Link from 'next/link'
-import { Camera, MessageCircle, Phone, Send } from 'lucide-react'
+import { MessageCircle, Phone, Send } from 'lucide-react'
 import { Logo } from '@/components/logo'
 import {
   CONTACT_PHONE_DISPLAY,
   CONTACT_PHONE_HREF,
-  INSTAGRAM_HANDLE,
-  INSTAGRAM_URL,
   TELEGRAM_CHANNEL_HANDLE,
   TELEGRAM_CHANNEL_URL,
   WHATSAPP_URL,
@@ -44,15 +42,6 @@ export async function SiteFooter() {
           >
             <MessageCircle className="size-4" aria-hidden="true" />
             WhatsApp
-          </a>
-          <a
-            href={INSTAGRAM_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-2 font-semibold hover:text-primary"
-          >
-            <Camera className="size-4" aria-hidden="true" />
-            {INSTAGRAM_HANDLE}
           </a>
         </address>
         <div className="flex items-center gap-6 self-end text-sm text-white/65">

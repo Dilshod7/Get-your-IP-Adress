@@ -7,6 +7,3 @@ export const TELEGRAM_CHANNEL_URL = 'https://t.me/expo_optom_mebel'
 export const TELEGRAM_CHANNEL_HANDLE = '@expo_optom_mebel'
 
 export const WHATSAPP_URL = 'https://wa.me/998500773917'
-
-export const INSTAGRAM_URL = 'https://instagram.com/expo_optom_mebel'
-export const INSTAGRAM_HANDLE = '@expo_optom_mebel'
